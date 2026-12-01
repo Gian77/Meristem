@@ -8,6 +8,9 @@ nf-work-*/
 results/
 test_results/
 pipeline_info/
+release_annotation_v6/
+release_*
+superseded/
 
 # Condor logs and generated submission artifacts
 condor_logs/

@@ -344,10 +344,10 @@ def write_html(sample, lineage, assembly, busco, features, interpretation_path,
                 handle.write(f"{sample}\tfeatures\t{method}_{metric}\t{row.get(method, '')}\n")
 
     def table(headers, rows):
-        result = ["<table><thead><tr>" + "".join(f"<th>{html.escape(h)}</th>" for h in headers) + "</tr></thead><tbody>"]
+        result = ['<div class="table"><table><thead><tr>' + "".join(f"<th>{html.escape(h)}</th>" for h in headers) + "</tr></thead><tbody>"]
         for row in rows:
             result.append("<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in row) + "</tr>")
-        result.append("</tbody></table>")
+        result.append("</tbody></table></div>")
         return "".join(result)
 
     busco_table = table(
@@ -364,31 +364,87 @@ def write_html(sample, lineage, assembly, busco, features, interpretation_path,
     assembly_table = table([["Metric", "Value"]][0], [[key, value] for key, value in assembly.items()])
     interpretation_html = html.escape(interpretation_path.read_text()).replace("\n", "<br>\n")
     document = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Meristem annotation report — {html.escape(sample)}</title>
-<style>body{{font-family:Arial,sans-serif;max-width:1100px;margin:2em auto;color:#222}}h1{{color:#173f5f}}h2{{color:#20639b;border-bottom:1px solid #ddd;padding-top:1em}}table{{border-collapse:collapse;margin:1em 0;min-width:60%}}th,td{{border:1px solid #bbb;padding:.4em .7em;text-align:left}}th{{background:#eaf2f8}}pre{{background:#f5f5f5;padding:1em;white-space:pre-wrap}}.pass{{color:#176b2c;font-weight:bold}}</style></head>
-<body><h1>Meristem annotation report — {html.escape(sample)}</h1>
-<p class="pass">Report generated successfully. BUSCO lineage: {html.escape(lineage)}</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Meristem annotation report — {html.escape(sample)}</title>
+<style>{REPORT_CSS}pre{{white-space:pre-wrap}}</style></head>
+<body><main><h1>Meristem annotation report — {html.escape(sample)}</h1>
+<p class="gen"><em>BUSCO lineage: {html.escape(lineage)} · {GENERATED_BY}</em></p>
 <h2>Assembly assessment</h2>{assembly_table}
 <h2>BUSCO completeness</h2>{busco_table}
 <h2>Annotation feature counts</h2>{feature_table}
 <h2>Detailed interpretation</h2><pre>{interpretation_html}</pre>
-</body></html>"""
+</main></body></html>"""
     output.write_text(document)
 
 
+# Same look as Canopy's reports (Canopy bin/canopy_report_html.py), so assembly and annotation
+# releases read alike. The block after "Meristem-only elements" styles the parts Canopy has no
+# equivalent for: summary cards, notices and the tool guide.
 REPORT_CSS = """
-:root{--ink:#19342e;--muted:#52665f;--green:#226347;--paper:#fafbf8;--line:#dce5dd}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,-apple-system,sans-serif}
-a{color:#1c6557;text-underline-offset:3px}a:hover{color:#923d17}header{background:#173c31;color:white;padding:42px max(6vw,24px)}
-header .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.16em;color:#bfdec3}header h1{font-size:clamp(30px,4vw,48px);line-height:1.15;margin:12px 0}
-header p{max-width:850px;color:#d4e6dc}header a{color:white}.layout{display:grid;grid-template-columns:240px minmax(0,1040px);gap:44px;max-width:1380px;margin:auto;padding:36px 24px}
-aside{position:sticky;top:20px;align-self:start;max-height:90vh;overflow:auto;font-size:13px}aside strong{display:block;margin-bottom:12px}aside a{display:block;text-decoration:none;border-left:2px solid var(--line);padding:5px 12px}aside a:hover{background:#edf3eb;border-color:var(--green)}
-main{min-width:0}h2{font-size:25px;line-height:1.3;border-top:1px solid var(--line);padding-top:30px;margin-top:38px;scroll-margin-top:24px}h3{font-size:19px;scroll-margin-top:24px}p,li{max-width:90ch}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:0 0 28px}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:20px}.card .label{color:var(--muted);font-size:13px}.card .value{display:block;font-size:32px;font-weight:650;line-height:1.25;margin:6px 0}.card small{color:var(--muted)}
-.notice,blockquote{background:#edf4eb;border-left:4px solid #568464;padding:16px 20px;margin:20px 0;border-radius:0 8px 8px 0}.notice.warning{background:#fff5df;border-color:#ba852d}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px;margin:20px 0}table{border-collapse:collapse;width:100%;background:white;font-size:14px}th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line)}th{background:#eaf0e7;font-weight:650}tbody tr:last-child td{border:0}tr:hover td{background:#f8faf5}pre{overflow:auto;padding:18px;background:#edf0ec;border-radius:8px;font-size:13px}code{font-size:.88em;background:#edf0ec;padding:2px 5px;border-radius:4px}pre code{padding:0}hr{border:0;border-top:1px solid var(--line);margin:30px 0}
-.badge{display:inline-block;font-size:12px;font-weight:650;background:#e8f0e6;border:1px solid #cad9c9;border-radius:20px;padding:3px 11px}.tool{background:white;border:1px solid var(--line);border-radius:12px;padding:4px 24px 20px;margin:20px 0}.tool h2{border:0;margin-top:16px;padding-top:0}.tool dl{display:grid;grid-template-columns:130px 1fr;gap:8px 16px;margin-bottom:0}.tool dt{font-weight:650}.tool dd{margin:0;color:#354c43;overflow-wrap:anywhere}.search{width:100%;padding:12px 16px;font:inherit;border:1px solid #b8ccbc;border-radius:8px;background:white}footer{border-top:1px solid var(--line);padding:24px;color:var(--muted);font-size:13px}.muted{color:var(--muted)}
-@media(max-width:850px){.layout{grid-template-columns:1fr;gap:16px}aside{position:static;max-height:240px}.tool dl{grid-template-columns:1fr;gap:3px}.tool dd{margin-bottom:12px}}
-@media print{header{background:white;color:var(--ink);padding:0}header p,header .eyebrow{color:var(--muted)}header a{color:var(--ink)}.layout{display:block;padding:0}aside,.search{display:none}.tool,.card,tr{break-inside:avoid}h2,h3{break-after:avoid}body{background:white;font-size:11pt}.table-wrap{overflow:visible}a{color:inherit}}
+:root { --bg:#fff; --fg:#1f2933; --muted:#5f6c7b; --line:#d9dfe5; --head:#f1f4f7; --note:#f3f7f4;
+        --accent:#2f6f4f; --code:#eef1f4; --callout:#fff6e0; --callout-line:#c58a00; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#14181c; --fg:#e4e8ec; --muted:#9aa6b2; --line:#333b44; --head:#1e242a; --note:#1a231e;
+          --accent:#6fbf94; --code:#252c33; --callout:#2a2414; --callout-line:#e0a82e; }
+}
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:60rem; padding:2rem 1rem 3rem; background:var(--bg); color:var(--fg);
+       font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+h1 { font-size:1.8rem; margin:0 0 .25rem; }
+h2 { font-size:1.3rem; margin:2.25rem 0 .75rem; padding-bottom:.3rem; border-bottom:1px solid var(--line); }
+h3 { font-size:1.05rem; margin:1.5rem 0 .5rem; }
+nav { margin:1.25rem 0 0; padding:.75rem 1rem; background:var(--head); border-radius:6px; font-size:.92rem; }
+nav ol { margin:0; padding:0; list-style:none; }
+nav li { margin:.15rem 0; }
+a { color:var(--accent); }
+.gen, footer { color:var(--muted); font-size:.88rem; }
+footer { margin-top:2.5rem; }
+code { font-family:"Courier New",Courier,monospace; font-size:.92em; background:var(--code);
+       padding:.05em .3em; border-radius:3px; overflow-wrap:anywhere; }
+pre code { padding:0; background:none; overflow-wrap:normal; }
+.table { overflow-x:auto; margin:.75rem 0 1rem; }
+table { border-collapse:collapse; font-size:.9rem; }
+th, td { padding:.35rem .6rem; border:1px solid var(--line); text-align:left; vertical-align:top; }
+th { background:var(--head); }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+blockquote { margin:.75rem 0; padding:.6rem .9rem; background:var(--note); border-left:3px solid var(--accent);
+             border-radius:0 6px 6px 0; }
+blockquote.callout { background:var(--callout); border-left:5px solid var(--callout-line); }
+.notice { margin:.75rem 0; padding:.6rem .9rem; background:var(--note); border-left:3px solid var(--accent);
+          border-radius:0 6px 6px 0; }
+.notice.warning { background:var(--callout); border-left:5px solid var(--callout-line); }
+pre { margin:.75rem 0; padding:.7rem .9rem; overflow-x:auto; background:var(--code); border-radius:6px;
+      font-size:.85rem; tab-size:8; }
+ul, ol { margin:.6rem 0; padding-left:1.5rem; }
+li { margin:.3rem 0; }
+hr { margin:2.25rem 0 0; border:0; border-top:1px solid var(--line); }
+p { margin:.6rem 0; }
+/* Meristem-only elements */
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.75rem; margin:1.25rem 0; }
+.card { padding:.7rem .9rem; border:1px solid var(--line); border-radius:6px; background:var(--head); }
+.card .label, .card small { display:block; color:var(--muted); font-size:.85rem; }
+.card .value { display:block; font-size:1.5rem; font-weight:600; margin:.15rem 0; }
+.tool { margin:1.25rem 0; padding:.2rem 1rem .8rem; border:1px solid var(--line); border-radius:6px; }
+.tool h2 { margin-top:.8rem; border:0; }
+.tool dl { display:grid; grid-template-columns:9rem 1fr; gap:.35rem 1rem; margin:.6rem 0 0; }
+.tool dt { font-weight:600; }
+.tool dd { margin:0; overflow-wrap:anywhere; }
+.badge { display:inline-block; font-size:.8rem; padding:.05rem .5rem; border:1px solid var(--line); border-radius:1rem;
+         background:var(--note); }
+.search { width:100%; margin:.4rem 0 .6rem; padding:.45rem .6rem; font:inherit; color:var(--fg); background:var(--bg);
+          border:1px solid var(--line); border-radius:6px; }
+@media (max-width:40rem) { .tool dl { grid-template-columns:1fr; } }
+@media print {
+  body { max-width:none; padding:0; font-size:10.5pt; }
+  nav, .search { display:none; }
+  .table { overflow:visible; }
+  h2, h3 { break-after:avoid; }
+  table, blockquote, pre, .card, .tool, .notice { break-inside:avoid; }
+}
 """
+
+GENERATED_BY = ('Generated by Meristem · <a href="https://github.com/Gian77/Meristem">github.com/Gian77/Meristem</a>'
+                ' · Developed by Gian M. N. Benucci, © 2026 (MIT License)')
+NUMERIC = re.compile(r"^[-+]?[\d,]*\.?\d+\s*(%|bp|kb|Mb|Gb|x)?$")
 
 
 def safe_url(value):
@@ -409,7 +465,12 @@ def inline_markdown(text):
         return f'<a href="{html.escape(url, quote=True)}">{match.group(1)}</a>' if url else match.group(1)
     escaped = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', link, escaped)
     escaped = re.sub(r'`([^`]+)`', r'<code>\1</code>', escaped)
-    return re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', escaped)
+    escaped = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', escaped)
+    # *italic* (species names), never inside code spans such as `*.gff3`.
+    parts = re.split(r'(<code>.*?</code>)', escaped)
+    return ''.join(part if part.startswith('<code>') else
+                   re.sub(r'(?<![*\w])\*([^*\s](?:[^*]*?[^*\s])?)\*(?![*\w])', r'<em>\1</em>', part)
+                   for part in parts)
 
 
 def markdown_sections(text):
@@ -439,10 +500,15 @@ def markdown_sections(text):
                 if not re.fullmatch(r'[|\s:-]+', row):
                     rows.append([cell.strip() for cell in row.strip().strip('|').split('|')])
                 index += 1
-            result.append('<div class="table-wrap"><table>')
+            result.append('<div class="table"><table>')
             for row_index, row in enumerate(rows):
                 tag = 'th' if row_index == 0 else 'td'
-                result.append('<tr>' + ''.join(f'<{tag}>{inline_markdown(cell)}</{tag}>' for cell in row) + '</tr>')
+                cells = []
+                for cell in row:
+                    numeric = row_index > 0 and NUMERIC.match(cell.replace('**', ''))
+                    attr = ' class="num"' if numeric else ''
+                    cells.append(f'<{tag}{attr}>{inline_markdown(cell)}</{tag}>')
+                result.append('<tr>' + ''.join(cells) + '</tr>')
             result.append('</table></div>')
             continue
         elif line.startswith('#'):
@@ -461,7 +527,11 @@ def markdown_sections(text):
             kind = 'ul' if line.startswith('- ') else 'ol'
             if list_type != kind:
                 close_list(); result.append(f'<{kind}>'); list_type = kind
-            result.append('<li>' + inline_markdown(re.sub(r'^(- |\d+\. )', '', line)) + '</li>')
+            item = [re.sub(r'^(- |\d+\. )', '', line)]
+            # A wrapped item continues on indented lines.
+            while index + 1 < len(lines) and re.match(r'^ {2,}\S', lines[index + 1]):
+                index += 1; item.append(lines[index].strip())
+            result.append('<li>' + inline_markdown(' '.join(item)) + '</li>')
         elif line.startswith('> '):
             close_list(); result.append('<blockquote>' + inline_markdown(line[2:]) + '</blockquote>')
         elif re.fullmatch(r'-{3,}', line):
@@ -471,7 +541,13 @@ def markdown_sections(text):
             paragraph = [line]
             while index + 1 < len(lines) and lines[index + 1].strip() and not re.match(r'^(#|\||```|> |\d+\. |- )', lines[index + 1]):
                 index += 1; paragraph.append(lines[index])
-            result.append('<p>' + inline_markdown(' '.join(paragraph)) + '</p>')
+            joined = ' '.join(paragraph)
+            italic = re.fullmatch(r'_(.+)_|\*([^*].*)\*', joined)
+            if italic:
+                # A wholly italic paragraph is a generated-on line, shown like Canopy's.
+                result.append('<p class="gen"><em>' + inline_markdown(italic.group(1) or italic.group(2)) + '</em></p>')
+            else:
+                result.append('<p>' + inline_markdown(joined) + '</p>')
         else:
             close_list()
         index += 1
@@ -480,16 +556,21 @@ def markdown_sections(text):
 
 
 def report_page(title, subtitle, body, toc, companion, companion_label):
-    navigation = ''.join(f'<a href="#{html.escape(key)}">{html.escape(label)}</a>' for key, label in toc)
+    """One page in Canopy's layout: title, generated-by line, contents list, sections, footer."""
+    navigation = ''.join(f'<li><a href="#{html.escape(key)}">{html.escape(label)}</a></li>' for key, label in toc)
+    nav = f'<nav aria-label="Sections"><ol>{navigation}</ol></nav>' if navigation else ''
     url = safe_url(companion)
-    companion_link = f'<a href="{html.escape(url, quote=True)}">{html.escape(companion_label)}</a>' if url else ''
+    companion_link = f' · <a href="{html.escape(url, quote=True)}">{html.escape(companion_label)}</a>' if url and url != '#' else ''
     return f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(title)}</title><style>{REPORT_CSS}</style></head><body>
-<header><div class="eyebrow">Meristem / plant genome annotation</div><h1>{html.escape(title)}</h1>
-<p>{html.escape(subtitle)}</p>{companion_link}</header><div class="layout">
-<aside aria-label="Contents"><strong>In this report</strong>{navigation}</aside><main>{body}</main></div>
-<footer>Self-contained report. No network connection is needed to read it. Use your browser’s Print command for a formatted PDF.</footer>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title><style>{REPORT_CSS}</style></head><body>
+<main>
+<h1>{html.escape(title)}</h1>
+<p class="gen"><em>{html.escape(subtitle)}{companion_link}</em></p>
+<p class="gen"><em>{GENERATED_BY}</em></p>
+{nav}
+{body}
+</main>
+<footer>Self-contained report: no network connection is needed to read it. Use your browser’s Print command for a PDF.</footer>
 </body></html>'''
 
 

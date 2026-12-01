@@ -57,6 +57,33 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(len({key for key, _ in toc}), 2)
         self.assertIn('<table>', body)
 
+    def test_pages_use_canopy_layout(self):
+        # Assembly (Canopy) and annotation (Meristem) releases share one look.
+        body, toc = report.markdown_sections(
+            '## Results\n\n_Generated on a date_\n\n| Metric | Value |\n|---|---|\n| Genes | 31,204 |\n| Note | text |')
+        page = report.report_page('TEST · Analysis report', 'Subtitle', body, toc, 'pipeline_tools.html', 'Tools')
+        self.assertIn('<nav aria-label="Sections"><ol><li><a href="#results">Results</a></li></ol></nav>', page)
+        self.assertIn('--callout-line', page)
+        self.assertIn('prefers-color-scheme: dark', page)
+        self.assertIn('<p class="gen"><em>Generated on a date</em></p>', page)
+        self.assertIn('<td class="num">31,204</td>', page)
+        self.assertIn('<td>text</td>', page)
+        self.assertNotIn('<header>', page)
+        self.assertNotIn('<aside', page)
+
+    def test_wrapped_list_items_and_inline_italics(self):
+        # Release READMEs wrap list items onto indented lines and italicise species names.
+        body, _ = report.markdown_sections(
+            '- First item that\n  continues here.\n- Second, *Sorghum bicolor*, `*.gff3` and `*.faa`.\n\n'
+            'Paragraph with 2 * 3 * 4 and **bold**.')
+        self.assertIn('<li>First item that continues here.</li>', body)
+        self.assertIn('<em>Sorghum bicolor</em>', body)
+        self.assertIn('<code>*.gff3</code> and <code>*.faa</code>', body)
+        self.assertIn('2 * 3 * 4', body)
+        self.assertIn('<strong>bold</strong>', body)
+        self.assertEqual(body.count('<li>'), 2)
+        self.assertNotIn('<p>continues', body)
+
     def test_tool_selection_is_distinct_from_execution(self):
         config = {'run_helixer': True, 'run_braker4': True, 'interproscan': False}
         self.assertIn('not verified', report.tool_status('run_helixer', 'HELIXER', config, set()))
